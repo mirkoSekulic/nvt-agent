@@ -288,9 +288,6 @@ func newRuntimeSessionHarness(t *testing.T, f *fixture, invocations string) *run
 	testShell := f.writeBin("test-session-shell", fmt.Sprintf(`#!/bin/sh
 export HOME=%s
 if [ "${1:-}" = "-lc" ]; then
-  # Force pane setup to outlast the short stability window. A launcher
-  # that times readiness from new-session can accept an immediate failure.
-  sleep 0.25
   shift
   exec /bin/bash -c "$@"
 fi

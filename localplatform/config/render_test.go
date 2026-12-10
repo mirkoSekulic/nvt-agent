@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -237,7 +238,10 @@ func TestRenderValidManifestUsesContainerPrivateFilesAndNativePolicy(t *testing.
 	if workControl, exists := pluginByName["work-control"]; !exists || workControl.provider != "" {
 		t.Fatalf("ordinary work-control plugin policy = %#v", workControl)
 	}
-	if got := agentConfig.Runtime.Resume.Args; len(got) != 3 || got[0] != "resume" || got[1] != "--last" || got[2] != "--dangerously-bypass-approvals-and-sandbox" {
+	if got := agentConfig.Runtime.Args; !slices.Equal(got, []string{"--no-alt-screen", "--dangerously-bypass-approvals-and-sandbox"}) {
+		t.Fatalf("unexpected Codex fresh arguments: %#v", got)
+	}
+	if got := agentConfig.Runtime.Resume.Args; !slices.Equal(got, []string{"resume", "--last", "--no-alt-screen", "--dangerously-bypass-approvals-and-sandbox"}) {
 		t.Fatalf("Codex resume command is incomplete: %#v", got)
 	}
 	if len(agentConfig.Preseed.Files) != 1 || agentConfig.Preseed.Files[0].Path != "$HOME/.codex/config.toml" ||
