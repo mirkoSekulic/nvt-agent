@@ -19,6 +19,9 @@ func TestRuntimeDockerfileInstallsAgentCapture(t *testing.T) {
 	dockerfile := string(data)
 	required := []string{
 		"COPY runtime/core/agent-capture.sh /usr/local/bin/agent-capture",
+		"COPY runtime/core/terminal-history.py /usr/local/bin/terminal-history",
+		"chmod 0644 /usr/local/bin/terminal-history",
+		"python3-pyte",
 		"/usr/local/bin/agent-capture",
 	}
 	for _, fragment := range required {
@@ -274,6 +277,7 @@ func TestAgentCaptureDefaultsAndPrintMode(t *testing.T) {
 	fakeTmux := filepath.Join(bin, "tmux")
 	if err := os.WriteFile(fakeTmux, []byte(`#!/usr/bin/env bash
 printf '%s\n' "$*" >> "$TMUX_ARGS_FILE"
+if [ "$1" = show-options ]; then exit 0; fi
 printf 'captured output\n'
 `), 0o755); err != nil {
 		t.Fatal(err)

@@ -11,6 +11,10 @@ ready_marker="${NVT_AGENT_SESSION_READY_MARKER:-${NVT_STATE_DIR:-$HOME/.nvt-agen
 resume_marker="${NVT_AGENT_SESSION_RESUME_MARKER:-${NVT_STATE_DIR:-$HOME/.nvt-agent}/runtime-session.json}"
 session_exec="${NVT_AGENT_SESSION_EXEC:-/usr/local/bin/start-agent-session-exec}"
 session_shell="${NVT_AGENT_SESSION_SHELL:-bash}"
+terminal_history="$(dirname "$0")/terminal-history.py"
+if [ ! -f "$terminal_history" ]; then
+  terminal_history=/usr/local/bin/terminal-history
+fi
 if [ -n "${NVT_AGENT_SESSION_RESUME_STATE_COMMAND:-}" ]; then
   resume_state=("$NVT_AGENT_SESSION_RESUME_STATE_COMMAND")
 elif command -v session-resume-state >/dev/null 2>&1; then
@@ -76,7 +80,7 @@ while [ "$attempt" -le "$attempt_limit" ]; do
     echo "start-agent-session: starting tmux session ${session} with ${launch_mode} command (attempt ${attempt}/${attempt_limit})"
   fi
   if tmux new-session -d -s "$session" -c "${NVT_WORKSPACE}" \
-    "\"${session_shell}\" -lc 'source \"\$HOME/.nvt-agent/env\"; exec \"${session_exec}\" \"${command_file}\" \"${command_mode}\"'"; then
+    "\"${session_shell}\" -lc 'source \"\$HOME/.nvt-agent/env\"; exec python3 \"${terminal_history}\" run \"${session_exec}\" \"${command_file}\" \"${command_mode}\"'"; then
     sleep "$fast_exit_seconds"
     if tmux has-session -t "$session" 2>/dev/null; then
       "${resume_state[@]}" established "$command_file" "$resume_marker" "$launch_mode"

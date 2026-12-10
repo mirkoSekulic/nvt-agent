@@ -16,6 +16,7 @@ RUN find /etc/apt -type f \( -name '*.list' -o -name '*.sources' \) -exec \
   && apt-get update \
   && apt-get install -y --no-install-recommends \
     python3-yaml \
+    python3-pyte \
     ca-certificates \
     openssl \
     gh \
@@ -70,6 +71,7 @@ COPY shared /usr/local/lib/nvt-agent/shared
 COPY runtime/core/health.py /usr/local/bin/health
 COPY runtime/core/doctor.py /usr/local/bin/doctor
 COPY runtime/core/agent-capture.sh /usr/local/bin/agent-capture
+COPY runtime/core/terminal-history.py /usr/local/bin/terminal-history
 COPY runtime/core/prompt-agent.sh /usr/local/bin/prompt-agent
 COPY runtime/core/brokerctl.py /usr/local/bin/brokerctl
 COPY runtime/core/write-agent-instructions.sh /usr/local/bin/write-agent-instructions
@@ -84,6 +86,8 @@ COPY runtime/core/docker-wrapper.sh /usr/local/bin/docker
 COPY runtime/agentd/agentd.py /usr/local/bin/agentd
 COPY runtime/agentd/agentdctl.py /usr/local/bin/agentdctl
 COPY runtime/plugins /usr/local/lib/nvt-agent/plugins
+
+RUN chmod 0644 /usr/local/bin/terminal-history
 
 RUN chmod +x \
   /usr/local/bin/entrypoint \

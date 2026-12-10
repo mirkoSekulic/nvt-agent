@@ -1,5 +1,82 @@
 # Runtime session launch and continuation
 
+## Recent terminal history
+
+```sh
+agent-capture -n 1000 --print
+agent-capture --lines 200 --out agent-capture.txt
+agent-capture --session agent:0.0 --out -
+```
+
+All existing flags, default file output, `AGENT_SESSION`, and tmux session/pane
+target selection are retained. Newly created capture files are owner-only
+(`0600`); permissions of an existing explicitly selected output file are not
+changed. Treat captured text as potentially sensitive workspace data.
+
+tmux does not retain scrollback from the alternate screen. Increasing its
+`history-limit` cannot recover text a TUI already removed. Managed session launch
+therefore attaches a generic `pipe-pane` recorder **before** starting the runtime
+command. It observes output independently of browser/terminal attachment and
+uses a read-only VT renderer (`python3-pyte`, included in the image) to retain
+readable rows before scrolling, clearing, or cursor-addressed replacement. No
+harness flags, transcript formats, browser storage, or agentd protocol changes
+are involved. The recorder never injects input or terminal responses.
+
+Forward-only output continues to use the original `tmux capture-pane` behavior,
+including its ordinary scrollback and whitespace. After alternate-screen use or
+destructive repaint, `agent-capture` returns recent rendered-text observations.
+Identical recent rows are coalesced instead of writing a complete screen for
+every redraw; control sequences, titles, clipboard payloads, links' hidden URLs,
+and graphics payloads are not emitted. The visible text of a link is retained.
+This also handles TUIs that redraw the primary screen rather than using the
+alternate screen.
+
+The buffer is per pane, **in memory only**, limited to 20,000 rows and 4 MiB of
+UTF-8 text (whichever is reached first), with at most 4 KiB per row. The renderer
+is bounded to 512 columns by 200 rows, escape sequences and combining runs are
+bounded, and repeated-row tracking holds at most 2,048 rows. Each recorder has
+an owner-only Unix socket (`0600`) in a private temporary directory (`0700`).
+Closing the pane/output pipe ends the recorder and removes its socket. History
+is not shared across panes, persisted in the workspace/home, or restored after
+a session/container restart. Same-user processes can read it, just as they can
+read the tmux pane; it is not a new security boundary.
+
+Limits:
+
+- This is a readable observation log, **not a lossless conversation transcript
+  or terminal replay**. Repeated identical messages may be coalesced, changing
+  progress/streamed lines may appear as several versions, and screen layout and
+  blank padding are not preserved in observation mode.
+- Text outside the rendering bounds, unsupported terminal extensions, and text
+  a harness never writes to the terminal cannot be recovered. Resize dimensions
+  are refreshed once per second; output in that interval can use the old width.
+- Existing/unmanaged panes have native tmux capture only: installing new code
+  cannot reconstruct earlier output. No running pane is automatically modified.
+- An existing third-party output pipe is not replaced. Recorder startup failure
+  warns and still launches the runtime; a failed recorder falls back to native
+  capture with a sanitized warning. That fallback cannot recover erased text.
+- A capture requested through the very same TUI can include previously rendered
+  capture output; the recorder cannot distinguish tool output from conversation
+  text without becoming harness-specific.
+
+Verification is in `tests/runtime/terminal_history_test.py`, also run by the Go
+runtime suite. It uses private tmux servers with no attached client: identifiable
+text is rendered and erased in the alternate screen, native tmux history is
+confirmed empty, and `agent-capture` must still return the erased text. Tests
+also cover redraw coalescing, primary-screen replacement, Unicode/control
+payloads, bounds, resize/alternate exit, flags, file modes, pane isolation,
+cleanup, and unchanged ordinary scrollback. For source-tree tests install
+`PyYAML` and `pyte==0.8.2` in the selected Python interpreter, plus tmux.
+
+The optional `tests/runtime/terminal_history_cli_smoke.py [codex|claude]` check
+launches installed CLIs with fresh homes, no credentials, and a Linux seccomp
+filter that denies IPv4/IPv6 sockets. It exercises onboarding and resize, not a
+model conversation. During implementation, Codex 0.172.0 passed; Claude Code
+2.1.332 exited at its network-disabled startup connectivity check, so full
+Claude TUI behavior was **not** validated (the script reports blocked/exit 2).
+The hermetic VT fixtures and Go launcher integration remain the repeatable
+regression, independent of either CLI or account availability.
+
 ## Optional code-server agent terminal
 
 Code-server can open one dedicated integrated terminal and attach it to the
