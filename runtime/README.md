@@ -6,6 +6,9 @@ If less history exists, it returns the available text. Full-screen applications
 can repaint or erase text before capture. Use `--session` to select a pane
 and `--out PATH` to save the capture to a file.
 
+The local Codex preset passes `--no-alt-screen` on launch and resume so
+tmux can retain ordinary scrollback while Codex runs.
+
 ## Optional code-server agent terminal
 
 Code-server can open one dedicated integrated terminal and attach it to the

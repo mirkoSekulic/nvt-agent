@@ -276,11 +276,11 @@ func renderProfile(intent manifest.ControllerProfileIntent, accounts map[string]
 	resumeArgs := []string(nil)
 	switch runtimeType {
 	case "codex":
-		resumeArgs = []string{"resume", "--last"}
+		args = append(args, "--no-alt-screen")
 		if autonomy == "trusted-local" {
 			args = append(args, "--dangerously-bypass-approvals-and-sandbox")
-			resumeArgs = append(resumeArgs, "--dangerously-bypass-approvals-and-sandbox")
 		}
+		resumeArgs = append([]string{"resume", "--last"}, args...)
 	case "claude":
 		resumeArgs = []string{"--continue"}
 		if autonomy == "trusted-local" {
