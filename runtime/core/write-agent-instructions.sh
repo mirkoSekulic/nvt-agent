@@ -67,10 +67,8 @@ Use \`agent-capture --lines 200 --out agent-capture.txt\` to save recent tmux
 session output to a file in the current directory. With no flags it captures
 the last 100 lines from session \`${AGENT_SESSION:-agent}\` to
 \`agent-capture.txt\`.
-Managed sessions retain bounded, readable terminal history across alternate-screen
-and TUI redraws without a browser attached. Identical rendered rows are coalesced;
-this is not a lossless transcript. History ends with the pane and is not restored
-after a restart. Ordinary forward-only output uses native tmux scrollback.
+Capture reads the current pane and the available tmux scrollback on demand.
+A full-screen application may leave only the visible rows available.
 
 ## Docker
 
