@@ -383,6 +383,8 @@ def main():
             # Capture is auxiliary: don't prevent the configured runtime from
             # starting or replace another owner's pipe when recording fails.
             print("terminal-history: recorder unavailable; native tmux capture only", file=sys.stderr)
+        if os.environ.get("TMUX_PANE"):
+            tmux("set-option", "-p", "-t", os.environ["TMUX_PANE"], "@nvt-runtime-exec", "1")
         os.execvp(args[0], args)
     elif mode == "record" and len(args) == 5:
         record(args[0], args[1], int(args[2]), int(args[3]), args[4])

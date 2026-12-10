@@ -79,8 +79,21 @@ while [ "$attempt" -le "$attempt_limit" ]; do
   else
     echo "start-agent-session: starting tmux session ${session} with ${launch_mode} command (attempt ${attempt}/${attempt_limit})"
   fi
-  if tmux new-session -d -s "$session" -c "${NVT_WORKSPACE}" \
-    "\"${session_shell}\" -lc 'source \"\$HOME/.nvt-agent/env\"; exec python3 \"${terminal_history}\" run \"${session_exec}\" \"${command_file}\" \"${command_mode}\"'"; then
+  if pane="$(tmux new-session -d -P -F '#{pane_id}' -s "$session" -c "${NVT_WORKSPACE}" \
+    "\"${session_shell}\" -lc 'source \"\$HOME/.nvt-agent/env\"; exec python3 \"${terminal_history}\" run \"${session_exec}\" \"${command_file}\" \"${command_mode}\"'")"; then
+    # Recorder setup can outlast the fast-exit window. Start that window
+    # only when the new pane is handing control to the runtime command.
+    deadline=$((SECONDS + 15))
+    while tmux has-session -t "$session" 2>/dev/null; do
+      if [ "$(tmux show-option -pqv -t "$pane" @nvt-runtime-exec 2>/dev/null)" = 1 ]; then
+        break
+      fi
+      if [ "$SECONDS" -ge "$deadline" ]; then
+        echo "start-agent-session: timed out waiting for runtime command handoff" >&2
+        exit 1
+      fi
+      sleep 0.05
+    done
     sleep "$fast_exit_seconds"
     if tmux has-session -t "$session" 2>/dev/null; then
       "${resume_state[@]}" established "$command_file" "$resume_marker" "$launch_mode"
