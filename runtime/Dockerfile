@@ -58,7 +58,8 @@ COPY runtime/code-server-agent-terminal /tmp/nvt-code-server-agent-terminal
 RUN /bin/sh /tmp/nvt-code-server-agent-terminal/install.sh /tmp/nvt-code-server-agent-terminal \
   && rm -rf /tmp/nvt-code-server-agent-terminal
 
-RUN npm install -g @openai/codex @anthropic-ai/claude-code
+ARG CODEX_CLI_VERSION=0.177.3
+RUN npm install -g "@openai/codex@${CODEX_CLI_VERSION}" @anthropic-ai/claude-code
 
 COPY runtime/core/entrypoint.sh /usr/local/bin/entrypoint
 COPY runtime/core/nvt-as-root /usr/local/bin/nvt-as-root
